@@ -14,7 +14,7 @@ export default function Home() {
           <div className="flex flex-col items-start gap-6">
 
             <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#D5B779]">
-              Harbour Island Marina of Seawaren
+              Harbour Island Marina of Sewaren
             </p>
 
             <h1 className="text-4xl font-bold leading-tight text-white md:text-5xl">
@@ -60,6 +60,7 @@ export default function Home() {
           </div>
 
         </div>
+        
 
       </section>
 
