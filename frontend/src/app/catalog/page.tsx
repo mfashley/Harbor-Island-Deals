@@ -42,7 +42,7 @@ const deals = filterDeals([...communityDeals, ...sampleDeals], query, category, 
 
         <div className="mb-8 flex flex-wrap items-start justify-between gap-6">
           <div>
-            <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-[#D5B779]">Harbour Island Marina of Seawaren</p>
+            <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-[#D5B779]">Harbour Island Marina of Sewaren</p>
             <h1 id="catalog-title" className="text-4xl font-bold text-white md:text-5xl">Find your next <span className="text-[#D5B779]">great deal.</span></h1>
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[#B8C7D3]">Browse coupons for your boat, your dock, and your next day on the water.</p>
           </div>

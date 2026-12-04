@@ -45,11 +45,47 @@ export default function Help() {
                   What do you need?
                 </span>
               </h1>
+              <h2 className="text-2xl font-bold leading-tight text-white md:text-2xl">
+              Q: How do I manually submit deals I found?
+              </h2>
                 <p className="max-w-xl text-lg leading-relaxed text-[#F4F7FA]">
-                  Have questions about Harbour Island Deals? Our help center
-                  is being developed to make finding answers and navigating
-                  our platform as easy as possible.
+                 You can manually submit deals via the link to the Manual submission page located on the navigation bar.
+                 Click on that link then pick an option that best suits your deal.
+                 You can use either:
+                  <span className="block text-[#D5B779]">
+                    Link.
+                  </span>
+
+                  <span className="block text-[#D5B779]">
+                    QR.
+                  </span>
+                 
+                  <span className="block text-[#D5B779]">
+                    Photo.
+                  </span>
+
                 </p>
+
+                
+                <h2 className="text-2xl font-bold leading-tight text-white md:text-2xl">
+                Q: How do I manually submit a bug or issue report?
+                </h2>
+                <p className="max-w-xl text-lg leading-relaxed text-[#F4F7FA]">
+                 You can submit reports via the link to the Help page located on the navigation bar.
+                 Click on that link the pick an option that best suits your deal.
+                 Navigate to the right column of the help screen, and see the form titled: "Submit a Request".
+                </p>
+                
+                <h2 className="text-2xl font-bold leading-tight text-white md:text-2xl">
+                Q: How do I find a relevant deal?
+                </h2>
+                 <p className="max-w-xl text-lg leading-relaxed text-[#F4F7FA]">
+                 You can find all deals we have collect via the link to the Catalog located on the navigation bar.
+                 Clicking that will send you to the catalog, where you can search through all deals or 
+                 filter through them to best suit your search. You can search by name, category, or product type.
+                </p>
+
+
 
           </div>
 
