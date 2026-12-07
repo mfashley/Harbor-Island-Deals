@@ -1,3 +1,5 @@
+import { API_URL } from "../../lib/api";
+
 export const categories = ["Dock Supplies", "Boat Maintenance", "Fishing Supplies", "Boat Parts", "Safety Equipment", "Community Deals"] as const;
 export const productTypes = ["Supply", "Part", "Equipment", "Submitted link"] as const;
 
@@ -11,6 +13,7 @@ export interface Deal {
   offer: string;
   code?: string;
   url?: string;
+  imageUrl?: string;
   expiresOn?: string | null;
   expired?: boolean;
   community?: boolean;
@@ -22,24 +25,35 @@ export interface ApiDeal {
   url: string;
   expires_on: string | null;
   expired: boolean;
-  source: "link" | "qr";
+  source: "link" | "qr" | "photo";
+  image_url: string | null;
   created_at: string;
 }
 
 export function fromApiDeal(d: ApiDeal): Deal {
+  const isPhoto = d.source === "photo";
   let retailer = "Community submission";
-  try {
-    retailer = new URL(d.url).hostname.replace(/^www\./, "");
-  } catch {}
+  if (isPhoto) {
+    retailer = "Community photo";
+  } else {
+    try {
+      retailer = new URL(d.url).hostname.replace(/^www\./, "");
+    } catch {}
+  }
   return {
     id: `api-${d.id}`,
     title: d.title,
-    description: d.source === "qr" ? "Shared by a community member via QR code." : "Shared by a community member.",
+    description: isPhoto
+      ? "Photo of a deal shared by a community member."
+      : d.source === "qr"
+        ? "Shared by a community member via QR code."
+        : "Shared by a community member.",
     category: "Community Deals",
     productType: "Submitted link",
     retailer,
     offer: "Community deal",
-    url: d.url,
+    url: isPhoto ? `${API_URL}${d.url}` : d.url,
+    imageUrl: isPhoto && d.image_url ? `${API_URL}${d.image_url}` : undefined,
     expiresOn: d.expires_on,
     expired: d.expired,
     community: true,

@@ -11,7 +11,7 @@ const label = "text-sm font-semibold text-[#F4F7FA]";
 
 export default function SubmitDealPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"link" | "qr">("link");
+  const [mode, setMode] = useState<"link" | "qr" | "photo">("link");
   const [message, setMessage] = useState("");
   const [needsLogin, setNeedsLogin] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -41,17 +41,21 @@ export default function SubmitDealPage() {
         }
         await apiPost("/deals", { title, url, expires_on: expires || null });
       } else {
-        const file = fd.get("file");
-        if (!(file instanceof File) || file.size === 0) {
-          setMessage("Choose a QR code image to upload.");
-          return;
-        }
-        const body = new FormData();
-        body.append("file", file);
-        body.append("title", title);
-        if (expires) body.append("expires_on", expires); // an empty string would fail date parsing
-        await apiUpload("/deals/qr", body);
-      }
+  const file = fd.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    setMessage(mode === "photo" ? "Choose a photo to upload." : "Choose a QR code image to upload.");
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    setMessage("Image too large (5 MB max).");
+    return;
+  }
+  const body = new FormData();
+  body.append("file", file);
+  body.append("title", title);
+  if (expires) body.append("expires_on", expires);
+  await apiUpload(mode === "photo" ? "/deals/photo" : "/deals/qr", body);
+}
       router.push("/catalog");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Submission failed.";
@@ -82,6 +86,9 @@ export default function SubmitDealPage() {
           <button type="button" role="tab" aria-selected={mode === "qr"} onClick={() => setMode("qr")} className={tab(mode === "qr")}>
             QR code
           </button>
+          <button type="button" role="tab" aria-selected={mode === "photo"} onClick={() => setMode("photo")} className={tab(mode === "photo")}>
+             Photo
+          </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -91,16 +98,25 @@ export default function SubmitDealPage() {
           </div>
 
           {mode === "link" ? (
-            <div className="flex flex-col gap-2">
-              <label htmlFor="url" className={label}>Deal link</label>
-              <input id="url" name="url" type="text" required placeholder="https://..." className={input} />
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <label htmlFor="file" className={label}>QR code image</label>
-              <input id="file" name="file" type="file" accept="image/*" required className={`${input} py-2.5`} />
-            </div>
-          )}
+  <div className="flex flex-col gap-2">
+    <label htmlFor="url" className={label}>Deal link</label>
+    <input id="url" name="url" type="text" required placeholder="https://..." className={input} />
+  </div>
+) : (
+  <div className="flex flex-col gap-2">
+    <label htmlFor="file" className={label}>
+      {mode === "photo" ? "Photo of the deal" : "QR code image"}
+    </label>
+    <input
+      id="file"
+      name="file"
+      type="file"
+      accept={mode === "photo" ? "image/jpeg,image/png,image/webp" : "image/*"}
+      required
+      className={`${input} py-2.5`}
+    />
+  </div>
+)}
 
           <div className="flex flex-col gap-2">
             <label htmlFor="expires_on" className={label}>Expiration date (optional)</label>

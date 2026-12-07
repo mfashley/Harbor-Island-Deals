@@ -27,6 +27,7 @@ build/
 
 # backend
 backend/app.db
+backend/uploads/
 backend/__pycache__/
 *.pyc
 .env
