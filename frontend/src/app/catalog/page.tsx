@@ -110,6 +110,17 @@ const deals = filterDeals([...communityDeals, ...sampleDeals], query, category, 
                   <span className="text-3xl font-bold text-[#D5B779]">{deal.offer}</span>
                   <span className="rounded-full border border-[#547084] px-3 py-1 text-xs font-bold text-white">{deal.community ? "COMMUNITY" : "SAMPLE"}</span>
                 </div>
+
+                  {deal.imageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={deal.imageUrl}
+                      alt={`Photo of deal: ${deal.title}`}
+                      loading="lazy"
+                      className="h-48 w-full border-b border-[#254357] object-cover"
+                    />
+                  )}
+
                 <div className="flex flex-1 flex-col p-6">
                   <p className="mb-2 text-sm text-[#B8C7D3]">{deal.retailer}</p>
                   <h3 className="text-xl font-bold leading-snug text-white">{deal.title}</h3>

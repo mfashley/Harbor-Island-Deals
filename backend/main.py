@@ -18,6 +18,11 @@ import asyncio
 import contextlib
 from contextlib import asynccontextmanager
 
+import uuid
+from pathlib import Path
+
+from fastapi.staticfiles import StaticFiles
+
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
 ALGORITHM = "HS256"
 TOKEN_HOURS = 24
@@ -96,6 +101,20 @@ class FeedbackIn(BaseModel):
 
 
 MAX_QR_BYTES = 5 * 1024 * 1024
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
+UPLOAD_DIR = Path(__file__).parent / "uploads"
+UPLOAD_DIR.mkdir(exist_ok=True)
+
+
+def sniff_image_ext(data: bytes) -> str | None:
+    """Identify the real file type from its first bytes, not from the filename."""
+    if data.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ".webp"
+    return None
 
 
 def deal_out(d: Deal) -> dict:
@@ -103,6 +122,7 @@ def deal_out(d: Deal) -> dict:
         "id": d.id,
         "title": d.title,
         "url": d.url,
+        "image_url": d.url if d.source == "photo" else None,
         "expires_on": d.expires_on.isoformat() if d.expires_on else None,  # story 7
         "expired": bool(d.expires_on and d.expires_on < date.today()),
         "source": d.source,
@@ -151,6 +171,8 @@ async def lifespan(app: FastAPI):
 
 # ---------- App ----------
 app = FastAPI(lifespan=lifespan)
+
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 app.add_middleware(
     CORSMiddleware,
@@ -305,6 +327,41 @@ async def submit_deal_qr(
         url=url,
         expires_on=expires_on,
         source="qr",
+        submitted_by=user.id,
+    )
+    db.add(deal)
+    db.commit()
+    db.refresh(deal)
+    return deal_out(deal)
+
+@app.post("/deals/photo", status_code=201)  # story 4
+async def submit_deal_photo(
+    file: UploadFile = File(...),
+    title: str = Form(..., min_length=1, max_length=150),
+    expires_on: date | None = Form(None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    contents = await file.read(MAX_PHOTO_BYTES + 1)  # never read more than the limit
+    if len(contents) > MAX_PHOTO_BYTES:
+        raise HTTPException(status_code=413, detail="Image too large (5 MB max).")
+
+    ext = sniff_image_ext(contents)
+    if ext is None:
+        raise HTTPException(
+            status_code=400, detail="Unsupported file. Upload a JPEG, PNG, or WebP image."
+        )
+    if cv2.imdecode(np.frombuffer(contents, np.uint8), cv2.IMREAD_COLOR) is None:
+        raise HTTPException(status_code=400, detail="That image is corrupted or unreadable.")
+
+    filename = f"{uuid.uuid4().hex}{ext}"  # random name; the user's filename is never used
+    (UPLOAD_DIR / filename).write_bytes(contents)
+
+    deal = Deal(
+        title=title.strip(),
+        url=f"/uploads/{filename}",
+        expires_on=expires_on,
+        source="photo",
         submitted_by=user.id,
     )
     db.add(deal)
