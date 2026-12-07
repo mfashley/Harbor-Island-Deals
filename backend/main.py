@@ -13,6 +13,11 @@ from pydantic import BaseModel, EmailStr, Field, HttpUrl, TypeAdapter, Validatio
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, String, Text, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
+
+import asyncio
+import contextlib
+from contextlib import asynccontextmanager
+
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
 ALGORITHM = "HS256"
 TOKEN_HOURS = 24
@@ -39,6 +44,7 @@ class Deal(Base):
     __tablename__ = "deals"
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(150))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
     url: Mapped[str] = mapped_column(String(2048))
     expires_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     source: Mapped[str] = mapped_column(String(10))  # "link" or "qr"
@@ -106,9 +112,45 @@ def deal_out(d: Deal) -> dict:
 
 
 
+CHECK_INTERVAL_SECONDS = 3600  # hourly
+
+
+def expire_deals() -> int:
+    """Deactivate deals whose expiration date has passed. Returns how many changed."""
+    with SessionLocal() as db:
+        count = (
+            db.query(Deal)
+            .filter(
+                Deal.is_active.is_(True),
+                Deal.expires_on.is_not(None),
+                Deal.expires_on < date.today(),  # same rule as the "expired" flag
+            )
+            .update({Deal.is_active: False}, synchronize_session=False)
+        )
+        db.commit()
+        return count
+
+
+async def expiry_loop():
+    while True:
+        try:
+            count = await asyncio.to_thread(expire_deals)
+            print(f"[expiry check] deactivated {count} expired deal(s)")
+        except Exception as exc:  # a failed run must not kill the loop
+            print(f"[expiry check] failed: {exc}")
+        await asyncio.sleep(CHECK_INTERVAL_SECONDS)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    task = asyncio.create_task(expiry_loop())
+    yield
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
 
 # ---------- App ----------
-app = FastAPI()
+app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -193,7 +235,12 @@ def me(user: User = Depends(get_current_user)):
 # ---------- Deals (stories 7, 10, 11) ----------
 @app.get("/deals")
 def list_deals(db: Session = Depends(get_db)):
-    deals = db.query(Deal).order_by(Deal.created_at.desc()).all()
+    deals = (
+    db.query(Deal)
+    .filter(Deal.is_active.is_(True))
+    .order_by(Deal.created_at.desc())
+    .all()
+)
     return [deal_out(d) for d in deals]
 
 
@@ -295,3 +342,7 @@ def list_feedback(admin: User = Depends(require_admin), db: Session = Depends(ge
         }
         for f, u in rows
     ]
+
+@app.post("/admin/expire-deals")
+def run_expiry_now(admin: User = Depends(require_admin)):
+    return {"deactivated": expire_deals()}
