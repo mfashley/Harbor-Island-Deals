@@ -42,3 +42,8 @@ export async function apiGet(path: string) {
   const res = await fetch(`${API_URL}${path}`, { credentials: "include" });
   return handle(res);
 }
+
+export async function apiDelete(path: string) {
+  const res = await fetch(`${API_URL}${path}`, { method: "DELETE", credentials: "include" });
+  return handle(res);
+}
