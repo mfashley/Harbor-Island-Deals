@@ -54,6 +54,7 @@ pydantic[email]
 opencv-python-headless
 numpy
 python-multipart
+pillow
 
 Run pip install -r backend/requirements.txt.
 How to run both servers 
