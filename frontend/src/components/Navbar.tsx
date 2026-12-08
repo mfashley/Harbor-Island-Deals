@@ -129,11 +129,21 @@ async function handleLogout() {
   </div>
 
   <div className="flex flex-col gap-2">
+
+    <Link
+  href="/favorites"
+  onClick={() => setAccountOpen(false)}
+  className="flex min-h-11 items-center justify-center rounded-lg border border-[#547084]/60 px-4 py-2 font-semibold text-[#F4F7FA] transition-colors hover:bg-[#103A52]"
+>
+  My Favorites
+</Link>
+
     <Link
       href="/feedback"
       onClick={() => setAccountOpen(false)}
       className="flex min-h-11 items-center justify-center rounded-lg border border-[#547084]/60 px-4 py-2 font-semibold text-[#F4F7FA] transition-colors hover:bg-[#103A52]"
     >
+      
       Give Feedback
     </Link>
 
@@ -229,6 +239,7 @@ async function handleLogout() {
                   <UiIcon name={link.icon} size={23} />
                   {link.name}
                 </Link>
+
               );
             })}
           </div>

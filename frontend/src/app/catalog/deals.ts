@@ -18,6 +18,7 @@ export interface Deal {
   expired?: boolean;
   community?: boolean;
   photo?: PhotoDetails;
+  apiId?: number;
 }
 
 export interface ApiDeal {
@@ -98,6 +99,7 @@ export function fromApiDeal(d: ApiDeal): Deal {
           height: d.image_details.height,
         }
       : undefined,
+    apiId: d.id,
   };
 }
 

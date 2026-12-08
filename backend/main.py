@@ -27,6 +27,9 @@ import io
 
 from PIL import Image, ImageOps
 
+from sqlalchemy import UniqueConstraint
+from sqlalchemy.exc import IntegrityError
+
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
 ALGORITHM = "HS256"
 TOKEN_HOURS = 24
@@ -75,6 +78,15 @@ class Feedback(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc)
     )
+class Favorite(Base):
+    __tablename__ = "favorites"
+    __table_args__ = (UniqueConstraint("user_id", "deal_id"),)  # one save per user per deal
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    deal_id: Mapped[int] = mapped_column(ForeignKey("deals.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )    
 
 
 Base.metadata.create_all(engine)
@@ -464,3 +476,46 @@ def list_feedback(admin: User = Depends(require_admin), db: Session = Depends(ge
 @app.post("/admin/expire-deals")
 def run_expiry_now(admin: User = Depends(require_admin)):
     return {"deactivated": expire_deals()}
+
+# ---------- Favorites (story 9) ----------
+@app.get("/favorites")
+def list_favorites(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    deals = (
+        db.query(Deal)
+        .join(Favorite, Favorite.deal_id == Deal.id)
+        .filter(Favorite.user_id == user.id, Deal.is_active.is_(True))
+        .order_by(Favorite.created_at.desc())
+        .all()
+    )
+    return [deal_out(d) for d in deals]
+
+
+@app.post("/favorites/{deal_id}", status_code=201)
+def add_favorite(
+    deal_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    deal = db.get(Deal, deal_id)
+    if not deal or not deal.is_active:
+        raise HTTPException(status_code=404, detail="Deal not found.")
+
+    already = db.query(Favorite).filter_by(user_id=user.id, deal_id=deal_id).first()
+    if not already:
+        db.add(Favorite(user_id=user.id, deal_id=deal_id))
+        try:
+            db.commit()
+        except IntegrityError:  # a double-click raced us; it is saved either way
+            db.rollback()
+    return {"saved": True}
+
+
+@app.delete("/favorites/{deal_id}")
+def remove_favorite(
+    deal_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    db.query(Favorite).filter_by(user_id=user.id, deal_id=deal_id).delete()
+    db.commit()
+    return {"saved": False}
