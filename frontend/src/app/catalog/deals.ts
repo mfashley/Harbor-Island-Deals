@@ -17,6 +17,7 @@ export interface Deal {
   expiresOn?: string | null;
   expired?: boolean;
   community?: boolean;
+  photo?: PhotoDetails;
 }
 
 export interface ApiDeal {
@@ -28,6 +29,37 @@ export interface ApiDeal {
   source: "link" | "qr" | "photo";
   image_url: string | null;
   created_at: string;
+  image_details: {
+  taken_at: string | null;
+  camera_model: string | null;
+  file_size: number | null;
+  width: number | null;
+  height: number | null;
+  } | null;
+}
+
+export interface PhotoDetails {
+  takenAt: string | null;
+  cameraModel: string | null;
+  fileSize: number | null;
+  width: number | null;
+  height: number | null;
+}
+
+export function formatFileSize(bytes?: number | null) {
+  if (bytes == null) return "Unknown";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+// EXIF times are the camera's own clock with no time zone, so no conversion happens
+export function formatPhotoDate(iso?: string | null) {
+  if (!iso) return "Not available";
+  const d = new Date(iso);
+  return isNaN(d.getTime())
+    ? "Not available"
+    : d.toLocaleString("en-US", { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 export function fromApiDeal(d: ApiDeal): Deal {
@@ -57,6 +89,15 @@ export function fromApiDeal(d: ApiDeal): Deal {
     expiresOn: d.expires_on,
     expired: d.expired,
     community: true,
+    photo: d.image_details
+      ? {
+          takenAt: d.image_details.taken_at,
+          cameraModel: d.image_details.camera_model,
+          fileSize: d.image_details.file_size,
+          width: d.image_details.width,
+          height: d.image_details.height,
+        }
+      : undefined,
   };
 }
 

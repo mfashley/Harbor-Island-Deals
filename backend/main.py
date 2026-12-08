@@ -10,9 +10,9 @@ import numpy as np
 from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field, HttpUrl, TypeAdapter, ValidationError
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, String, Text, create_engine
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, String, Text, create_engine, Integer
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
-
+from PIL import ImageOps
 
 import asyncio
 import contextlib
@@ -22,6 +22,10 @@ import uuid
 from pathlib import Path
 
 from fastapi.staticfiles import StaticFiles
+
+import io
+
+from PIL import Image, ImageOps
 
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
 ALGORITHM = "HS256"
@@ -57,6 +61,11 @@ class Deal(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc)
     )
+    photo_taken_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    camera_model: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    file_size: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    image_width: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    image_height: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
 class Feedback(Base):
     __tablename__ = "feedback"
@@ -116,6 +125,45 @@ def sniff_image_ext(data: bytes) -> str | None:
         return ".webp"
     return None
 
+EXIF_IFD = 0x8769  # pointer to the block holding the original capture time
+
+
+def clean_text(value) -> str | None:
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", errors="ignore")
+    if not isinstance(value, str):
+        return None
+    return value.replace("\x00", "").strip() or None
+
+
+def extract_image_details(img: Image.Image, file_size: int) -> dict:
+    """File size and dimensions always exist. Date and camera come from EXIF, if present."""
+    details = {
+        "file_size": file_size,
+        "image_width": img.width,
+        "image_height": img.height,
+        "photo_taken_at": None,
+        "camera_model": None,
+    }
+    try:
+        exif = img.getexif()
+
+        taken = clean_text(exif.get_ifd(EXIF_IFD).get(36867)) or clean_text(exif.get(306))
+        if taken:
+            try:
+                details["photo_taken_at"] = datetime.strptime(taken, "%Y:%m:%d %H:%M:%S")
+            except ValueError:
+                pass  # e.g. "0000:00:00 00:00:00" from some cameras
+
+        model = clean_text(exif.get(272))
+        make = clean_text(exif.get(271))
+        if model:
+            full = model if (not make or model.startswith(make)) else f"{make} {model}"
+            details["camera_model"] = full[:100]
+    except Exception:
+        pass  # unreadable metadata is treated as missing
+    return details
+
 
 def deal_out(d: Deal) -> dict:
     return {
@@ -127,6 +175,13 @@ def deal_out(d: Deal) -> dict:
         "expired": bool(d.expires_on and d.expires_on < date.today()),
         "source": d.source,
         "created_at": d.created_at.isoformat(),
+        "image_details": {
+            "taken_at": d.photo_taken_at.isoformat() if d.photo_taken_at else None,
+            "camera_model": d.camera_model,
+            "file_size": d.file_size,
+            "width": d.image_width,
+            "height": d.image_height,
+         } if d.source == "photo" else None,
     }
 
 
@@ -353,9 +408,14 @@ async def submit_deal_photo(
         )
     if cv2.imdecode(np.frombuffer(contents, np.uint8), cv2.IMREAD_COLOR) is None:
         raise HTTPException(status_code=400, detail="That image is corrupted or unreadable.")
+    try:
+        img = Image.open(io.BytesIO(contents))
+        details = extract_image_details(img, len(contents))
+    except Exception:
+        raise HTTPException(status_code=400, detail="That image is corrupted or unreadable.")    
 
     filename = f"{uuid.uuid4().hex}{ext}"  # random name; the user's filename is never used
-    (UPLOAD_DIR / filename).write_bytes(contents)
+    ImageOps.exif_transpose(img).save(UPLOAD_DIR / filename, quality=90)
 
     deal = Deal(
         title=title.strip(),
@@ -363,6 +423,7 @@ async def submit_deal_photo(
         expires_on=expires_on,
         source="photo",
         submitted_by=user.id,
+        **details,
     )
     db.add(deal)
     db.commit()
