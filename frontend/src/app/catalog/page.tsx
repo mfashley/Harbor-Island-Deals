@@ -229,6 +229,17 @@ export default function CatalogPage() {
                     {deal.community ? "COMMUNITY" : "SAMPLE"}
                   </span>
                 </div>
+
+                  {deal.imageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={deal.imageUrl}
+                      alt={`Photo of deal: ${deal.title}`}
+                      loading="lazy"
+                      className="h-48 w-full border-b border-[#254357] object-cover"
+                    />
+                  )}
+
                 <div className="flex flex-1 flex-col p-6">
                   <p className="mb-2 text-sm text-[#B8C7D3]">{deal.retailer}</p>
                   <h3 className="text-xl font-bold leading-snug text-white">

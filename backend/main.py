@@ -13,6 +13,16 @@ from pydantic import BaseModel, EmailStr, Field, HttpUrl, TypeAdapter, Validatio
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, String, Text, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
+
+import asyncio
+import contextlib
+from contextlib import asynccontextmanager
+
+import uuid
+from pathlib import Path
+
+from fastapi.staticfiles import StaticFiles
+
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
 ALGORITHM = "HS256"
 TOKEN_HOURS = 24
@@ -39,6 +49,7 @@ class Deal(Base):
     __tablename__ = "deals"
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(150))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
     url: Mapped[str] = mapped_column(String(2048))
     expires_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     source: Mapped[str] = mapped_column(String(10))  # "link" or "qr"
@@ -90,6 +101,20 @@ class FeedbackIn(BaseModel):
 
 
 MAX_QR_BYTES = 5 * 1024 * 1024
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
+UPLOAD_DIR = Path(__file__).parent / "uploads"
+UPLOAD_DIR.mkdir(exist_ok=True)
+
+
+def sniff_image_ext(data: bytes) -> str | None:
+    """Identify the real file type from its first bytes, not from the filename."""
+    if data.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ".webp"
+    return None
 
 
 def deal_out(d: Deal) -> dict:
@@ -97,6 +122,7 @@ def deal_out(d: Deal) -> dict:
         "id": d.id,
         "title": d.title,
         "url": d.url,
+        "image_url": d.url if d.source == "photo" else None,
         "expires_on": d.expires_on.isoformat() if d.expires_on else None,  # story 7
         "expired": bool(d.expires_on and d.expires_on < date.today()),
         "source": d.source,
@@ -106,9 +132,47 @@ def deal_out(d: Deal) -> dict:
 
 
 
+CHECK_INTERVAL_SECONDS = 3600  # hourly
+
+
+def expire_deals() -> int:
+    """Deactivate deals whose expiration date has passed. Returns how many changed."""
+    with SessionLocal() as db:
+        count = (
+            db.query(Deal)
+            .filter(
+                Deal.is_active.is_(True),
+                Deal.expires_on.is_not(None),
+                Deal.expires_on < date.today(),  # same rule as the "expired" flag
+            )
+            .update({Deal.is_active: False}, synchronize_session=False)
+        )
+        db.commit()
+        return count
+
+
+async def expiry_loop():
+    while True:
+        try:
+            count = await asyncio.to_thread(expire_deals)
+            print(f"[expiry check] deactivated {count} expired deal(s)")
+        except Exception as exc:  # a failed run must not kill the loop
+            print(f"[expiry check] failed: {exc}")
+        await asyncio.sleep(CHECK_INTERVAL_SECONDS)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    task = asyncio.create_task(expiry_loop())
+    yield
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
 
 # ---------- App ----------
-app = FastAPI()
+app = FastAPI(lifespan=lifespan)
+
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 app.add_middleware(
     CORSMiddleware,
@@ -193,7 +257,12 @@ def me(user: User = Depends(get_current_user)):
 # ---------- Deals (stories 7, 10, 11) ----------
 @app.get("/deals")
 def list_deals(db: Session = Depends(get_db)):
-    deals = db.query(Deal).order_by(Deal.created_at.desc()).all()
+    deals = (
+    db.query(Deal)
+    .filter(Deal.is_active.is_(True))
+    .order_by(Deal.created_at.desc())
+    .all()
+)
     return [deal_out(d) for d in deals]
 
 
@@ -265,6 +334,41 @@ async def submit_deal_qr(
     db.refresh(deal)
     return deal_out(deal)
 
+@app.post("/deals/photo", status_code=201)  # story 4
+async def submit_deal_photo(
+    file: UploadFile = File(...),
+    title: str = Form(..., min_length=1, max_length=150),
+    expires_on: date | None = Form(None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    contents = await file.read(MAX_PHOTO_BYTES + 1)  # never read more than the limit
+    if len(contents) > MAX_PHOTO_BYTES:
+        raise HTTPException(status_code=413, detail="Image too large (5 MB max).")
+
+    ext = sniff_image_ext(contents)
+    if ext is None:
+        raise HTTPException(
+            status_code=400, detail="Unsupported file. Upload a JPEG, PNG, or WebP image."
+        )
+    if cv2.imdecode(np.frombuffer(contents, np.uint8), cv2.IMREAD_COLOR) is None:
+        raise HTTPException(status_code=400, detail="That image is corrupted or unreadable.")
+
+    filename = f"{uuid.uuid4().hex}{ext}"  # random name; the user's filename is never used
+    (UPLOAD_DIR / filename).write_bytes(contents)
+
+    deal = Deal(
+        title=title.strip(),
+        url=f"/uploads/{filename}",
+        expires_on=expires_on,
+        source="photo",
+        submitted_by=user.id,
+    )
+    db.add(deal)
+    db.commit()
+    db.refresh(deal)
+    return deal_out(deal)
+
 
 # ---------- Feedback (story 12) ----------
 @app.post("/feedback", status_code=201)
@@ -295,3 +399,7 @@ def list_feedback(admin: User = Depends(require_admin), db: Session = Depends(ge
         }
         for f, u in rows
     ]
+
+@app.post("/admin/expire-deals")
+def run_expiry_now(admin: User = Depends(require_admin)):
+    return {"deactivated": expire_deals()}
