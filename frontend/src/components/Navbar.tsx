@@ -50,12 +50,12 @@ async function handleLogout() {
 }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#547084]/30 bg-[#071b2b]/75 shadow-lg shadow-black/10 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-[#547084]/30 bg-[#123f59]/95 shadow-lg shadow-black/10 backdrop-blur-xl">
       <nav
         aria-label="Main navigation"
         className="mx-auto max-w-7xl px-5"
       >
-        <div className="flex min-h-20 items-center justify-between gap-4">
+        <div className="flex min-h-[5.5rem] items-center justify-between gap-4">
 
           <Link
             href="/"
@@ -86,7 +86,7 @@ async function handleLogout() {
                   key={link.href}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative flex min-h-12 items-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D5B779] ${
+                  className={`relative flex min-h-12 items-center gap-2 rounded-lg px-5 py-3 text-base font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D5B779] ${
                     active
                       ? "bg-[#1c6378]/25 text-[#D5B779]"
                       : "text-[#B8C7D3] hover:bg-[#103A52]/60 hover:text-white"

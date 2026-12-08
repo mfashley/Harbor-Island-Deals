@@ -29,7 +29,7 @@ async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
 }
 
   return (
-    <main className="flex min-h-[calc(100vh-5rem)] items-center justify-center px-5 py-16">
+    <main className="harbor-login flex min-h-[calc(100vh-5rem)] items-center justify-center px-5 py-16">
       <div className="w-full max-w-md rounded-2xl border border-[#254357] bg-[#0d293d]/90 p-8 shadow-2xl shadow-black/20 backdrop-blur-md sm:p-10">
 
         <div className="mb-8 text-center">

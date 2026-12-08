@@ -72,7 +72,7 @@ export default function SubmitDealPage() {
     }`;
 
   return (
-    <main className="flex min-h-[calc(100vh-5rem)] items-center justify-center px-5 py-16">
+    <main className="harbor-submit flex min-h-[calc(100vh-5rem)] items-center justify-center px-5 py-16">
       <div className="w-full max-w-md rounded-2xl border border-[#254357] bg-[#0d293d]/90 p-8 shadow-2xl shadow-black/20 sm:p-10">
         <p className="mb-2 text-center text-xs font-bold uppercase tracking-[0.2em] text-[#D5B779]">
           Share a deal

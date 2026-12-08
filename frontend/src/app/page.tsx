@@ -1,69 +1,39 @@
-
 import Image from "next/image";
 import Link from "next/link";
 
 export default function Home() {
   return (
-    <main className="min-h-screen">
+    <div className="home-hero">
+      <section className="home-hero__layout" aria-labelledby="home-title">
+        <div className="home-hero__copy">
+          <h1 id="home-title" className="home-hero__title">
+            Welcome to <span>Harbor Island Deals</span>
+          </h1>
 
-      <section className="mx-auto max-w-7xl px-6 py-16 md:py-24">
+          <p className="home-hero__intro">
+            Harbor Island Deals brings maritime discounts together in one place.
+            Browse deals for your boat, dock, and time on the water. You can also
+            create an account to share deals you find by link or QR code and send
+            us feedback. Brought to you by Harbour Island Marina in Sewaren,
+            New Jersey.
+          </p>
 
-        <div className="grid grid-cols-1 items-center gap-12 md:grid-cols-2 md:gap-16">
-
-          {/* Left Column - Introduction */}
-          <div className="flex flex-col items-start gap-6">
-
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#D5B779]">
-              Harbour Island Marina of Sewaren
-            </p>
-
-            <h1 className="text-4xl font-bold leading-tight text-white md:text-5xl">
-              Welcome to
-              <span className="block text-[#D5B779]">
-                Harbour Island Deals
-              </span>
-            </h1>
-
-            <p className="max-w-xl text-lg leading-relaxed text-[#F4F7FA]">
-              Harbour Island Deals is a discount aggregation platform that collects all deals relating to maritime needs and
-              delivers them in a simple, adaptable, and clean format. We have an automated system which will scan, collect, 
-              verify all deals, along with a manual system that allows you to submit your own deals to our site. If you would like to save deals to use at a later time, 
-              considering creating an account with us!
-              
-              <span className="block text-[#D5B779]">
-              Brought to you by Harbour Island Marina.
-              </span>
-            </p>
-
-            <Link
-              href="/catalog"
-              className="inline-flex min-h-14 items-center justify-center rounded-lg bg-[#D5B779] px-8 py-4 text-lg font-bold text-[#071B2B] transition-colors hover:bg-[#E7CB91] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-white"
-            >
-              Explore the Catalog.
-              <span aria-hidden="true" className="ml-3">→</span>
-            </Link>
-
-          </div>
-
-          {/* Right Column - Marina @ Hightide Image */}
-          <div className="relative min-h-[300px] overflow-hidden rounded-2xl border border-[#254357] md:min-h-[450px]">
-
-            <Image
-              src="/images/hightide.jpg"
-              alt="View of the marina and local waters at high tide..."
-              fill
-              priority
-              sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-cover"
-            />
-
-          </div>
-
+          <Link href="/catalog" className="home-hero__button">
+            Explore the Catalog
+          </Link>
         </div>
-        
 
+        <div className="home-hero__photo">
+          <Image
+            src="/images/hightide.jpg"
+            alt="Boats and docks at Harbour Island Marina at high tide"
+            fill
+            priority
+            sizes="(max-width: 900px) 90vw, 40vw"
+            className="object-cover"
+          />
+        </div>
       </section>
-
-    </main>
+    </div>
   );
 }
