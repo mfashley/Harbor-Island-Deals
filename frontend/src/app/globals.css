@@ -1,104 +1,98 @@
 @import "tailwindcss";
 
-
 /*Theme Variables */
 :root {
-    --background: #071b2b;
-    --surface: #0d293d;
-    --surface-secondary: #103a52;
+  --background: #071b2b;
+  --surface: #0d293d;
+  --surface-secondary: #103a52;
 
-    --primary: #1c6378;
-    --accent: #d5b779;
+  --primary: #1c6378;
+  --accent: #d5b779;
 
-    --foreground: #f4f7fa;
-    --muted: #b8c7d3;
-    --border: #254357;
+  --foreground: #f4f7fa;
+  --muted: #b8c7d3;
+  --border: #254357;
 }
 
-@theme inline{
-    --color-background: var(--background);
-    --color-foreground: var(--foreground);
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
 
-    --color-surface: var(--surface);
-    --color-harbour: var(--surface-secondary);
+  --color-surface: var(--surface);
+  --color-harbour: var(--surface-secondary);
 
-    --color-marine: var(--primary);
-    --color-brass: var(--accent);
+  --color-marine: var(--primary);
+  --color-brass: var(--accent);
 
-    --color-muted: var(--muted);
-    --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
 }
 /*Global Reset */
-*{
-    box-sizing: border-box;
+* {
+  box-sizing: border-box;
 }
 
-html{
-    min-height: 100%;
-    scroll-behavior: smooth;
-    background: var(--background);
+html {
+  min-height: 100%;
+  scroll-behavior: smooth;
+  background: var(--background);
 }
 
 body {
-    min-height: 100vh;
-    margin: 0;
-    color: var(--foreground);
-    font-family:Arial, Helvetica, sans-serif;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
 
-    background-color: var(--background);
-    background-image:
-        radial-gradient(
-            ellipse at 20% 15%,
-            rgba(28, 99, 120, 0.25),
-            transparent 45%
-        ),
-        radial-gradient(
-            ellipse at 85% 55%,
-            rgba(25, 110, 135, 0.18),
-            transparent 40%
-        ),
-        radial-gradient(
-            ellipse at 45% 100%,
-            rgba(16, 58, 82, 0.3),
-            transparent 50%
-        ),
-        linear-gradient(
-            145deg,
-            #071b2b,
-            #092438 55%,
-            #061725
-        );
+  background-color: var(--background);
+  background-image:
+    radial-gradient(
+      ellipse at 20% 15%,
+      rgba(28, 99, 120, 0.25),
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at 85% 55%,
+      rgba(25, 110, 135, 0.18),
+      transparent 40%
+    ),
+    radial-gradient(
+      ellipse at 45% 100%,
+      rgba(16, 58, 82, 0.3),
+      transparent 50%
+    ),
+    linear-gradient(145deg, #071b2b, #092438 55%, #061725);
 
-    background-attachment: fixed;
+  background-attachment: fixed;
 }
 
 /*Links and Buttons */
 a {
-    text-decoration: none;
+  text-decoration: none;
 }
 
-button { 
-    cursor: pointer;
+button {
+  cursor: pointer;
 }
 
 /*Selection */
 ::selection {
-    background: var(--accent);
-    color: var(--background)
+  background: var(--accent);
+  color: var(--background);
 }
 
 /*Accessiblity */
-@media (prefers-reduced-motion: reduce){
-    html {
-        scroll-behavior: auto;
-    }
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
-
 
 .home-hero {
   min-height: calc(100svh - 5rem);
   color: #0c2334;
-  background: #b8e1f2 url("/images/water-background.png") center bottom / cover no-repeat;
+  background: #b8e1f2 url("/images/water-background.png") center bottom / cover
+    no-repeat;
 }
 
 .home-hero__layout {
@@ -117,7 +111,9 @@ button {
   line-height: 1.08;
   letter-spacing: -0.035em;
   color: #fff;
-  text-shadow: 3px 4px 0 #254a60, 0 0 5px #254a60;
+  text-shadow:
+    3px 4px 0 #254a60,
+    0 0 5px #254a60;
 }
 
 .home-hero__title span {
@@ -128,7 +124,9 @@ button {
 
 .home-hero__intro {
   margin-top: 1.5rem;
-  font: clamp(1.125rem, 1.85vw, 1.65rem) / 1.4 Georgia, serif;
+  font:
+    clamp(1.125rem, 1.85vw, 1.65rem) / 1.4 Georgia,
+    serif;
 }
 
 .home-hero__button {
@@ -139,7 +137,9 @@ button {
   border-radius: 999px;
   background-color: #f6cf2b;
   color: #0c2334;
-  font: clamp(1.125rem, 1.8vw, 1.5rem) / 1.25 Georgia, serif;
+  font:
+    clamp(1.125rem, 1.8vw, 1.5rem) / 1.25 Georgia,
+    serif;
 }
 
 .home-hero__button:hover {
@@ -172,8 +172,8 @@ button {
 }
 
 .harbor-about {
-  background: #b8e1f2 url("/images/water-background.png")
-    center bottom / cover no-repeat;
+  background: #b8e1f2 url("/images/water-background.png") center bottom / cover
+    no-repeat;
   color: #102b3e;
 }
 
@@ -191,3 +191,36 @@ button {
   font-size: clamp(1.125rem, 1.6vw, 1.375rem);
   line-height: 1.5;
 }
+
+.harbor-catalog {
+  background: #b8e1f2 url("/images/water-background.png") center bottom / cover
+    no-repeat fixed;
+  color: #102b3e;
+}
+
+.harbor-help-faq h2,
+.harbor-help-faq p {
+  color: #102b3e;
+}
+
+.harbor-help-faq p:not(.uppercase) {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.harbor-help-faq p.uppercase,
+.harbor-help-faq p span {
+  color: #654a25;
+}
+
+.harbor-help-form {
+  background-color: #0d293d;
+}
+
+.harbor-submit,
+.harbor-login,
+.harbor-register,
+.harbor-feedback {
+  background: #b8e1f2 url("/images/water-background.png") center bottom / cover
+    no-repeat;
+}
+

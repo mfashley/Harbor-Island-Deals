@@ -51,44 +51,29 @@ export default function CatalogPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#071B2B]">
+    <div className="min-h-screen harbor-catalog">
       <section
         aria-labelledby="catalog-title"
         className="mx-auto max-w-7xl px-6 py-10 md:py-16"
       >
         <div className="mb-8 flex flex-wrap items-start justify-between gap-6">
           <div>
-            <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-[#D5B779]">
+            <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-[#654a25]">
               Harbour Island Marina of Sewaren
             </p>
-            <h1
-              id="catalog-title"
-              className="text-4xl font-bold text-white md:text-5xl"
-            >
-              Find your next <span className="text-[#D5B779]">great deal.</span>
+            <h1 id="catalog-title" className="home-hero__title">
+              Find your next <span>great deal.</span>
             </h1>
-            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[#B8C7D3]">
+            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[#654a25]">
               Browse coupons for your boat, your dock, and your next day on the
               water.
             </p>
           </div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#547084] bg-[#0D293D] px-4 py-2 text-sm font-bold text-[#D5B779]">
-            <UiIcon name="catalog" size={18} /> Coupon catalog
-          </span>
         </div>
 
-        <p className="mb-6 rounded-lg border border-[#547084] bg-[#0D293D] px-4 py-3 text-sm leading-relaxed text-[#D5B779]">
-          <strong>Demo preview:</strong> These sample coupons are fictional.
-          Real offers will appear when the catalog is connected to the backend.
-        </p>
-
         {loadError && (
-          <p
-            role="alert"
-            className="mb-6 rounded-lg border border-[#547084] bg-[#0D293D] px-4 py-3 text-sm text-[#D5B779]"
-          >
-            Couldn’t load community deals right now. Showing sample coupons
-            only.
+          <p role="status" className="mb-4 text-sm text-[#102b3e]">
+            Community deals are temporarily unavailable.
           </p>
         )}
 
@@ -179,14 +164,14 @@ export default function CatalogPage() {
 
         <div className="mb-5 flex items-center gap-3">
           <UiIcon name="tag" size={22} />
-          <h2 className="text-xl font-bold text-white">
+          <h2 className="text-xl font-bold text-black">
             {category === "All" ? "All coupons" : category}
           </h2>
           <p
             role="status"
             aria-live="polite"
             aria-atomic="true"
-            className="text-sm text-[#B8C7D3]"
+            className="text-sm text-black"
           >
             {deals.length} {deals.length === 1 ? "result" : "results"}
           </p>
@@ -197,7 +182,7 @@ export default function CatalogPage() {
             <div className="mb-4 flex justify-center text-[#D5B779]">
               <UiIcon name="search" size={40} />
             </div>
-            <h3 className="text-2xl font-bold text-white">
+            <h3 className="text-2xl font-bold text-black">
               No deals match your search
             </h3>
             <p className="mx-auto mt-3 max-w-md break-words text-[#B8C7D3]">
@@ -230,15 +215,15 @@ export default function CatalogPage() {
                   </span>
                 </div>
 
-                  {deal.imageUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={deal.imageUrl}
-                      alt={`Photo of deal: ${deal.title}`}
-                      loading="lazy"
-                      className="h-48 w-full border-b border-[#254357] object-cover"
-                    />
-                  )}
+                {deal.imageUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={deal.imageUrl}
+                    alt={`Photo of deal: ${deal.title}`}
+                    loading="lazy"
+                    className="h-48 w-full border-b border-[#254357] object-cover"
+                  />
+                )}
 
                 <div className="flex flex-1 flex-col p-6">
                   <p className="mb-2 text-sm text-[#B8C7D3]">{deal.retailer}</p>
