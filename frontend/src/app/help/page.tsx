@@ -27,7 +27,7 @@ export default function Help() {
   };
 
   return (
-    <main className="min-h-screen">
+    <main className="home-hero min-h-screen">
 
       <section className="mx-auto max-w-7xl px-6 py-16 md:py-24">
 
