@@ -5,7 +5,7 @@ import UiIcon from "../../components/UiIcon";
 import { API_URL } from "../../lib/api";
 import {
   categories, productTypes, sampleDeals, filterDeals,
-  fromApiDeal, formatExpiry, type ApiDeal, type Deal,
+  fromApiDeal, formatFileSize, formatPhotoDate, formatExpiry, type ApiDeal, type Deal,
 } from "./deals";
 
 const control = "min-h-12 w-full rounded-lg border border-[#547084] bg-[#071B2B] px-4 py-3 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D5B779]";
@@ -135,6 +135,21 @@ const deals = filterDeals([...communityDeals, ...sampleDeals], query, category, 
                     ? `${deal.expired ? "Expired" : "Expires"}: ${formatExpiry(deal.expiresOn)}`
                     : "No expiration listed"}
                 </p>
+
+                {deal.photo && (
+                  <dl className="mb-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border border-[#254357] bg-[#071B2B] p-3 text-sm">
+                    <dt className="text-[#B8C7D3]">Taken</dt>
+                    <dd className="text-right font-semibold text-[#F4F7FA]">{formatPhotoDate(deal.photo.takenAt)}</dd>
+                    <dt className="text-[#B8C7D3]">Camera</dt>
+                    <dd className="text-right font-semibold text-[#F4F7FA]">{deal.photo.cameraModel ?? "Not available"}</dd>
+                    <dt className="text-[#B8C7D3]">File size</dt>
+                    <dd className="text-right font-semibold text-[#F4F7FA]">{formatFileSize(deal.photo.fileSize)}</dd>
+                    <dt className="text-[#B8C7D3]">Dimensions</dt>
+                    <dd className="text-right font-semibold text-[#F4F7FA]">
+                      {deal.photo.width && deal.photo.height ? `${deal.photo.width} × ${deal.photo.height} px` : "Not available"}
+                    </dd>
+                  </dl>
+                )}
 
                   {!deal.community && (
                     <p className="text-xs text-[#B8C7D3]">{deal.code ? "Sample coupon code" : "Coupon details"}</p>
