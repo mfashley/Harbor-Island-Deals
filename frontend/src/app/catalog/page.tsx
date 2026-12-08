@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import UiIcon from "../../components/UiIcon";
-import { API_URL } from "../../lib/api";
+import { API_URL, apiDelete, apiGet, apiPost } from "../../lib/api";
 import {
   categories, productTypes, sampleDeals, filterDeals,
   fromApiDeal, formatFileSize, formatPhotoDate, formatExpiry, type ApiDeal, type Deal,
 } from "./deals";
+
+import Link from "next/link";
 
 const control =
   "min-h-12 w-full rounded-lg border border-[#547084] bg-[#071B2B] px-4 py-3 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D5B779]";
@@ -18,6 +20,11 @@ export default function CatalogPage() {
   const [communityDeals, setCommunityDeals] = useState<Deal[]>([]);
   const [loadError, setLoadError] = useState(false);
 
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [savedIds, setSavedIds] = useState<Set<number>>(new Set());
+  const [pendingIds, setPendingIds] = useState<Set<number>>(new Set());
+  const [saveNotice, setSaveNotice] = useState<{ id: string; text: string } | null>(null);
+
   useEffect(() => {
     fetch(`${API_URL}/deals`)
       .then((res) => {
@@ -27,6 +34,15 @@ export default function CatalogPage() {
       .then((data: ApiDeal[]) => setCommunityDeals(data.map(fromApiDeal)))
       .catch(() => setLoadError(true));
   }, []);
+
+  useEffect(() => {
+  apiGet("/favorites")
+    .then((data: ApiDeal[]) => {
+      setLoggedIn(true);
+      setSavedIds(new Set(data.map((d) => d.id)));
+    })
+    .catch(() => setLoggedIn(false)); // 401 just means not signed in
+}, []);
 
   const deals = filterDeals(
     [...communityDeals, ...sampleDeals],
@@ -43,6 +59,39 @@ export default function CatalogPage() {
     setCategory("All");
     setProductType("All");
   }
+
+  async function toggleSave(deal: Deal) {
+  if (deal.apiId == null) return;
+  if (!loggedIn) {
+    setSaveNotice({ id: deal.id, text: "Sign in to save deals." });
+    return;
+  }
+  const id = deal.apiId;
+  const wasSaved = savedIds.has(id);
+  setSaveNotice(null);
+  setPendingIds((prev) => new Set(prev).add(id));
+  try {
+    if (wasSaved) await apiDelete(`/favorites/${id}`);
+    else await apiPost(`/favorites/${id}`, {});
+    setSavedIds((prev) => {
+      const next = new Set(prev);
+      if (wasSaved) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  } catch (err) {
+    setSaveNotice({
+      id: deal.id,
+      text: err instanceof Error ? err.message : "Could not update favorites.",
+    });
+  } finally {
+    setPendingIds((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }
+}
 
   return (
     <div className="min-h-screen harbor-catalog">
@@ -69,7 +118,9 @@ export default function CatalogPage() {
           <p role="status" className="mb-4 text-sm text-[white]">
             Community deals are temporarily unavailable.
           </p>
+          
         )}
+        
 
         <div
           role="search"
@@ -281,6 +332,37 @@ export default function CatalogPage() {
                       Demo offer — redemption unavailable.
                     </p>
                   )}
+                  {deal.apiId != null && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => toggleSave(deal)}
+                        disabled={pendingIds.has(deal.apiId)}
+                        aria-pressed={savedIds.has(deal.apiId)}
+                        aria-label={savedIds.has(deal.apiId) ? `Remove ${deal.title} from favorites` : `Save ${deal.title} to favorites`}
+                        className={`mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-lg border px-4 font-bold transition-colors disabled:opacity-60 ${
+                          savedIds.has(deal.apiId)
+                            ? "border-[#D5B779] bg-[#103A52] text-[#D5B779]"
+                            : "border-[#547084] text-[#F4F7FA] hover:bg-[#103A52]"
+                        }`}
+                      >
+                  {savedIds.has(deal.apiId) ? "Saved" : "Save Deal"}
+                </button>
+
+                {saveNotice?.id === deal.id && (
+                  <p role="alert" className="mt-2 text-center text-sm text-[#D5B779]">
+                    {saveNotice.text}{" "}
+                    {!loggedIn && (
+                      <Link href="/login" className="font-bold underline">
+                        Sign in
+                      </Link>
+                    )}
+                  </p>
+                )}
+              </>
+            )}
+
+              
                 </div>
               </article>
             ))}
