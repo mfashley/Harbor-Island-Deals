@@ -91,7 +91,7 @@ button {
 .home-hero {
   min-height: calc(100svh - 5rem);
   color: #0c2334;
-  background: #b8e1f2 url("/images/water-background.png") center bottom / cover
+  background: #b8e1f2 url("/images/background.png") center bottom / cover
     no-repeat;
 }
 
@@ -127,6 +127,7 @@ button {
   font:
     clamp(1.125rem, 1.85vw, 1.65rem) / 1.4 Georgia,
     serif;
+    color: #f4f7fa;
 }
 
 .home-hero__button {
@@ -172,18 +173,17 @@ button {
 }
 
 .harbor-about {
-  background: #b8e1f2 url("/images/water-background.png") center bottom / cover
-    no-repeat;
+  background: #0b2440 url("/images/background.png") center bottom / cover no-repeat fixed;
   color: #102b3e;
 }
 
 .harbor-about h2,
 .harbor-about p {
-  color: #102b3e;
+  color: white;
 }
 
 .harbor-about p.uppercase {
-  color: #654a25;
+  color: #ffd52c;
 }
 
 .harbor-about p:not(.uppercase) {
@@ -193,14 +193,14 @@ button {
 }
 
 .harbor-catalog {
-  background: #b8e1f2 url("/images/water-background.png") center bottom / cover
+  background: #b8e1f2 url("/images/background.png") center bottom / cover
     no-repeat fixed;
   color: #102b3e;
 }
 
 .harbor-help-faq h2,
 .harbor-help-faq p {
-  color: #102b3e;
+  color: white;
 }
 
 .harbor-help-faq p:not(.uppercase) {
@@ -209,7 +209,7 @@ button {
 
 .harbor-help-faq p.uppercase,
 .harbor-help-faq p span {
-  color: #654a25;
+  color: #ffd52c;
 }
 
 .harbor-help-form {
@@ -220,7 +220,7 @@ button {
 .harbor-login,
 .harbor-register,
 .harbor-feedback {
-  background: #b8e1f2 url("/images/water-background.png") center bottom / cover
+  background: #b8e1f2 url("/images/background.png") center bottom / cover
     no-repeat;
 }
 

@@ -50,7 +50,7 @@ async function handleLogout() {
 }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#547084]/30 bg-[#123f59]/95 shadow-lg shadow-black/10 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-[#547084]/30 bg-[#071521]/95 shadow-lg shadow-black/10 backdrop-blur-xl">
       <nav
         aria-label="Main navigation"
         className="mx-auto max-w-7xl px-5"

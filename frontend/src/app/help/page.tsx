@@ -27,7 +27,7 @@ export default function Help() {
   return (
     <main className="home-hero min-h-screen">
       <section className="mx-auto max-w-7xl px-6 py-16 md:py-24">
-        <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#654a25]">
+        <p className="text-sm font-bold uppercase tracking-[0.2em] text-[white]">
           Help & Support
         </p>
         <h1 className="home-hero__title mb-8">

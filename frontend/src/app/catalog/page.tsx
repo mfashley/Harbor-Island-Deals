@@ -52,13 +52,13 @@ export default function CatalogPage() {
       >
         <div className="mb-8 flex flex-wrap items-start justify-between gap-6">
           <div>
-            <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-[#654a25]">
+            <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-[white]">
               Harbour Island Marina of Sewaren
             </p>
             <h1 id="catalog-title" className="home-hero__title">
               Find your next <span>great deal.</span>
             </h1>
-            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[#654a25]">
+            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[white]">
               Browse coupons for your boat, your dock, and your next day on the
               water.
             </p>
@@ -66,7 +66,7 @@ export default function CatalogPage() {
         </div>
 
         {loadError && (
-          <p role="status" className="mb-4 text-sm text-[#102b3e]">
+          <p role="status" className="mb-4 text-sm text-[white]">
             Community deals are temporarily unavailable.
           </p>
         )}
@@ -158,14 +158,14 @@ export default function CatalogPage() {
 
         <div className="mb-5 flex items-center gap-3">
           <UiIcon name="tag" size={22} />
-          <h2 className="text-xl font-bold text-black">
+          <h2 className="text-xl font-bold text-white">
             {category === "All" ? "All coupons" : category}
           </h2>
           <p
             role="status"
             aria-live="polite"
             aria-atomic="true"
-            className="text-sm text-black"
+            className="text-sm text-white"
           >
             {deals.length} {deals.length === 1 ? "result" : "results"}
           </p>
@@ -176,7 +176,7 @@ export default function CatalogPage() {
             <div className="mb-4 flex justify-center text-[#D5B779]">
               <UiIcon name="search" size={40} />
             </div>
-            <h3 className="text-2xl font-bold text-black">
+            <h3 className="text-2xl font-bold text-white">
               No deals match your search
             </h3>
             <p className="mx-auto mt-3 max-w-md break-words text-[#B8C7D3]">
