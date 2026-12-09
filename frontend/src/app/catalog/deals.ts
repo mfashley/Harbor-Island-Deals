@@ -1,6 +1,6 @@
 import { API_URL } from "../../lib/api";
 
-export const categories = ["Dock Supplies", "Boat Maintenance", "Fishing Supplies", "Boat Parts", "Safety Equipment", "Community Deals"] as const;
+export const categories = ["Dock Supplies", "Boat Maintenance", "Fishing Supplies", "Boat Parts", "Safety Equipment", "Community Deals", "Retailer Deals"] as const;
 export const productTypes = ["Supply", "Part", "Equipment", "Submitted link"] as const;
 
 export interface Deal {
@@ -17,6 +17,7 @@ export interface Deal {
   expiresOn?: string | null;
   expired?: boolean;
   community?: boolean;
+    auto?: boolean;
   photo?: PhotoDetails;
   apiId?: number;
 }
@@ -24,10 +25,12 @@ export interface Deal {
 export interface ApiDeal {
   id: number;
   title: string;
+  retailer?: string | null;
+  offer?: string | null;
   url: string;
   expires_on: string | null;
   expired: boolean;
-  source: "link" | "qr" | "photo";
+  source: "link" | "qr" | "photo" | "auto";
   image_url: string | null;
   created_at: string;
   image_details: {
@@ -76,20 +79,27 @@ export function fromApiDeal(d: ApiDeal): Deal {
   return {
     id: `api-${d.id}`,
     title: d.title,
-    description: isPhoto
-      ? "Photo of a deal shared by a community member."
-      : d.source === "qr"
-        ? "Shared by a community member via QR code."
-        : "Shared by a community member.",
-    category: "Community Deals",
-    productType: "Submitted link",
-    retailer,
-    offer: "Community deal",
+    description:
+      d.source === "auto"
+        ? `Automatically collected from ${d.retailer ?? retailer}.`
+        : isPhoto
+          ? "Photo of a deal shared by a community member."
+          : d.source === "qr"
+            ? "Shared by a community member via QR code."
+            : "Shared by a community member.",
+    category:
+      d.source === "auto"
+        ? guessCategory(d.title) ?? "Retailer Deals"
+        : "Community Deals",
+    productType: d.source === "auto" ? "Part" : "Submitted link",
+    retailer: d.retailer ?? retailer,
+    offer: d.offer ?? "Shared by a member",
     url: isPhoto ? `${API_URL}${d.url}` : d.url,
     imageUrl: isPhoto && d.image_url ? `${API_URL}${d.image_url}` : undefined,
     expiresOn: d.expires_on,
     expired: d.expired,
-    community: true,
+    community: d.source !== "auto",
+    auto: d.source === "auto",
     photo: d.image_details
       ? {
           takenAt: d.image_details.taken_at,
@@ -136,4 +146,14 @@ export function filterDeals(deals: Deal[], query: string, category: string, prod
       && (productType === "All" || deal.productType === productType)
       && words.every((word) => text.includes(word));
   });
+}
+
+function guessCategory(title: string): (typeof categories)[number] | null {
+  const t = title.toLowerCase();
+  if (/dock|cleat|fender|mooring|anchor|rope|line\b/.test(t)) return "Dock Supplies";
+  if (/clean|wax|paint|polish|epoxy|resin|sealant|coating|varnish|antifoul/.test(t)) return "Boat Maintenance";
+  if (/fish|rod|reel|lure|tackle|livewell|downrigger/.test(t)) return "Fishing Supplies";
+  if (/life ?jacket|pfd|flare|beacon|extinguisher|safety|mob\b/.test(t)) return "Safety Equipment";
+  if (/propeller|pump|switch|cable|gps|chartplotter|transducer|battery|filter|engine|winch|bilge/.test(t)) return "Boat Parts";
+  return null;
 }
