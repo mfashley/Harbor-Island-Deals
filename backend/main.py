@@ -30,6 +30,8 @@ from PIL import Image, ImageOps
 from sqlalchemy import UniqueConstraint
 from sqlalchemy.exc import IntegrityError
 
+import collector
+
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
 ALGORITHM = "HS256"
 TOKEN_HOURS = 24
@@ -61,6 +63,8 @@ class Deal(Base):
     expires_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     source: Mapped[str] = mapped_column(String(10))  # "link" or "qr"
     submitted_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    retailer: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    offer: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc)
     )
@@ -181,6 +185,8 @@ def deal_out(d: Deal) -> dict:
     return {
         "id": d.id,
         "title": d.title,
+        "retailer": d.retailer,
+        "offer": d.offer,
         "url": d.url,
         "image_url": d.url if d.source == "photo" else None,
         "expires_on": d.expires_on.isoformat() if d.expires_on else None,  # story 7
@@ -228,13 +234,37 @@ async def expiry_loop():
         await asyncio.sleep(CHECK_INTERVAL_SECONDS)
 
 
+COLLECT_INTERVAL_SECONDS = 24 * 60 * 60  # once a day, to stay polite to the sites
+
+
+def collect_deals() -> dict:
+    with SessionLocal() as db:
+        return collector.run_collection(db, User, Deal)
+
+
+async def collection_loop():
+    # On first boot (no collected deals yet) run right away; after that, once a day.
+    with SessionLocal() as db:
+        has_auto = db.query(Deal).filter(Deal.source == "auto").first() is not None
+    if has_auto:
+        await asyncio.sleep(COLLECT_INTERVAL_SECONDS)
+    while True:
+        try:
+            report = await asyncio.to_thread(collect_deals)
+            print(f"[deal collection] {report}")
+        except Exception as exc:  # a failed run must not kill the loop
+            print(f"[deal collection] failed: {exc}")
+        await asyncio.sleep(COLLECT_INTERVAL_SECONDS)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    task = asyncio.create_task(expiry_loop())
+    tasks = [asyncio.create_task(expiry_loop()), asyncio.create_task(collection_loop())]
     yield
-    task.cancel()
-    with contextlib.suppress(asyncio.CancelledError):
-        await task
+    for task in tasks:
+        task.cancel()
+    for task in tasks:
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
 
 # ---------- App ----------
 app = FastAPI(lifespan=lifespan)
@@ -372,7 +402,7 @@ async def submit_deal_qr(
     if not text:
         raise HTTPException(status_code=400, detail="No readable QR code found.")
 
-        text = text.strip()
+    text = text.strip()
 
     if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", text):
         candidate = text  # already has a scheme
@@ -519,3 +549,7 @@ def remove_favorite(
     db.query(Favorite).filter_by(user_id=user.id, deal_id=deal_id).delete()
     db.commit()
     return {"saved": False}
+
+@app.post("/admin/collect-deals")
+async def collect_deals_now(admin: User = Depends(require_admin)):
+    return await asyncio.to_thread(collect_deals)

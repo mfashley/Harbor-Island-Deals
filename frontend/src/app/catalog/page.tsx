@@ -256,7 +256,7 @@ export default function CatalogPage() {
                     {deal.offer}
                   </span>
                   <span className="rounded-full border border-[#547084] px-3 py-1 text-xs font-bold text-white">
-                    {deal.community ? "COMMUNITY" : "SAMPLE"}
+                    {deal.auto ? "AUTO-COLLECTED" : deal.community ? "COMMUNITY" : "SAMPLE"}
                   </span>
                 </div>
 
@@ -310,7 +310,7 @@ export default function CatalogPage() {
                   </dl>
                 )}
 
-                  {!deal.community && (
+                  {!deal.community && !deal.auto && (
                     <p className="text-xs text-[#B8C7D3]">{deal.code ? "Sample coupon code" : "Coupon details"}</p>
                     )}
                     <p className="mt-1 break-all font-bold tracking-wide text-[#D5B779]">
