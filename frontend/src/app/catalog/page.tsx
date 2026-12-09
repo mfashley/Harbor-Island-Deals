@@ -251,14 +251,6 @@ export default function CatalogPage() {
                 key={deal.id}
                 className="flex flex-col overflow-hidden rounded-2xl border border-[#254357] bg-[#0D293D]"
               >
-                <div className="flex items-center justify-between gap-3 border-b border-[#254357] bg-[#103A52] px-6 py-5">
-                  <span className="text-3xl font-bold text-[#D5B779]">
-                    {deal.offer}
-                  </span>
-                  <span className="rounded-full border border-[#547084] px-3 py-1 text-xs font-bold text-white">
-                    {deal.auto ? "AUTO-COLLECTED" : deal.community ? "COMMUNITY" : "SAMPLE"}
-                  </span>
-                </div>
 
                 {deal.imageUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -327,11 +319,7 @@ export default function CatalogPage() {
                     >
                       View deal <UiIcon name="chevron-right" size={18} />
                     </a>
-                  ) : (
-                    <p className="mt-4 text-sm text-[#B8C7D3]">
-                      Demo offer — redemption unavailable.
-                    </p>
-                  )}
+                  ) : null}
                   {deal.apiId != null && (
                     <>
                       <button
