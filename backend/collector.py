@@ -1,23 +1,3 @@
-"""Automatic maritime deal collector for Harbour Island Deals.
-
-Drop this file next to main.py (backend/collector.py). Standard library only.
-
-Sources (all Shopify stores, read through their public JSON product feeds)
-  - TotalBoat
-  - RV Part Shop ("marine-parts" collection)
-  - Roam & Harbor
-  - Marshland Marine
-  - Mariners Warehouse
-Add a store by adding one line to SHOPIFY_SOURCES. Jamestown Distributors was
-evaluated but cannot be read without a headless browser (its product list is
-rendered by JavaScript), so it is intentionally not included.
-
-Rules it follows
-  - checks robots.txt before every fetch, identifies itself, waits between requests
-  - one source failing never stops the others
-  - deals are de-duplicated by URL, and deals that disappear from a source are
-    deactivated (is_active = False) instead of deleted
-"""
 import json
 import re
 import time
