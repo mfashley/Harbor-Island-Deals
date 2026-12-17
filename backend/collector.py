@@ -27,7 +27,7 @@ def allowed(url: str) -> bool:
             with urllib.request.urlopen(req, timeout=15) as resp:
                 rp.parse(resp.read().decode("utf-8", errors="replace").splitlines())
         except Exception:
-            return False  # cannot confirm permission -> do not fetch
+            return False  #cannot confirm permission == do not fetch
         _robots[base] = rp
     return rp.can_fetch(USER_AGENT, url)
 
@@ -41,9 +41,9 @@ def fetch(url: str) -> str:
         return resp.read().decode("utf-8", errors="replace")
 
 
-# ------------------------------------------------------------ Shopify stores
+#Shopify stores
 
-# (retailer name, store address, optional collection to read)
+#retailer name, store address, optional collection to read
 SHOPIFY_SOURCES = [
     ("TotalBoat", "https://www.totalboat.com", None),
     ("RV Part Shop", "https://rvpartshop.com", "marine-parts"),
@@ -51,7 +51,7 @@ SHOPIFY_SOURCES = [
     ("Marshland Marine", "https://shopmarshlandmarine.com", None),
     ("Mariners Warehouse", "https://marinerswarehouse.com", None),
 ]
-MAX_DEALS_PER_SOURCE = 30  # keep the catalog readable; biggest discounts first
+MAX_DEALS_PER_SOURCE = 30  #keep the catalog readable; biggest discounts first
 
 
 def parse_shopify(products: list, retailer: str, base: str) -> list:
@@ -103,7 +103,7 @@ def make_shopify_collector(retailer: str, base: str, collection: Optional[str]):
 SOURCES = {name: make_shopify_collector(name, base, coll) for name, base, coll in SHOPIFY_SOURCES}
 
 
-# ---------------------------------------------------------------- database
+#database
 
 def run_collection(db, User, Deal) -> dict:
     """db: SQLAlchemy Session. Returns {retailer: {added, deactivated, error}}."""
@@ -119,7 +119,7 @@ def run_collection(db, User, Deal) -> dict:
         info = {"added": 0, "updated": 0, "deactivated": 0, "error": None}
         try:
             found = collect()
-        except Exception as e:  # keep going; leave this source's old deals untouched
+        except Exception as e:  #keep going; leave this source's old deals untouched
             info["error"] = f"{type(e).__name__}: {e}"
             report[retailer] = info
             continue
@@ -135,9 +135,9 @@ def run_collection(db, User, Deal) -> dict:
             db.add(Deal(title=d["title"][:150], url=d["url"], source="auto", submitted_by=user.id,
                         retailer=d["retailer"], offer=d["offer"]))
             info["added"] += 1
-        if found:  # only deactivate when the fetch clearly worked
+        if found:  #only deactivate when the fetch clearly worked
             stale = db.query(Deal).filter(Deal.source == "auto", Deal.retailer == retailer,
-                                          Deal.is_active == True, Deal.url.notin_(urls)).all()  # noqa: E712
+                                          Deal.is_active == True, Deal.url.notin_(urls)).all()  #noqa: E712
             for s in stale:
                 s.is_active = False
             info["deactivated"] = len(stale)
