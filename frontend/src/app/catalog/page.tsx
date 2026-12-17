@@ -264,6 +264,9 @@ export default function CatalogPage() {
 
                 <div className="flex flex-1 flex-col p-6">
                   <p className="mb-2 text-sm text-[#B8C7D3]">{deal.retailer}</p>
+                  {deal.auto && (
+                    <p className="mb-2 text-lg font-bold text-[#D5B779]">{deal.offer}</p>
+                  )}
                   <h3 className="text-xl font-bold leading-snug text-white">
                     {deal.title}
                   </h3>
