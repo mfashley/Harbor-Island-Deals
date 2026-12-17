@@ -36,9 +36,15 @@ SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
 ALGORITHM = "HS256"
 TOKEN_HOURS = 24
 COOKIE_NAME = "access_token"
+PROD = os.getenv("PRODUCTION") == "1"
 
 # ---------- Database ----------
-engine = create_engine("sqlite:///./app.db", connect_args={"check_same_thread": False})
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./app.db")
+for old in ("postgres://", "postgresql://"):
+    if DATABASE_URL.startswith(old):
+        DATABASE_URL = "postgresql+psycopg2://" + DATABASE_URL[len(old):]
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+engine = create_engine(DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
 
@@ -129,6 +135,15 @@ MAX_QR_BYTES = 5 * 1024 * 1024
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
 UPLOAD_DIR = Path(__file__).parent / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
+
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_KEY")
+supabase = None
+if SUPABASE_URL and SUPABASE_KEY:
+    from supabase import create_client
+    supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+MIME = {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+FMT = {".jpg": "JPEG", ".png": "PNG", ".webp": "WEBP"}
 
 
 def sniff_image_ext(data: bytes) -> str | None:
@@ -273,7 +288,7 @@ app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=[o.strip() for o in os.getenv("FRONTEND_ORIGINS", "http://localhost:3000").split(",")],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -334,8 +349,8 @@ def login(data: LoginIn, response: Response, db: Session = Depends(get_db)):
         key=COOKIE_NAME,
         value=create_token(user.id),
         httponly=True,
-        samesite="lax",
-        secure=False,  # set True when served over HTTPS in production
+        samesite="none" if PROD else "lax",
+        secure=PROD,  
         max_age=TOKEN_HOURS * 3600,
     )
     return {"id": user.id, "name": user.name, "email": user.email}
@@ -457,11 +472,21 @@ async def submit_deal_photo(
         raise HTTPException(status_code=400, detail="That image is corrupted or unreadable.")    
 
     filename = f"{uuid.uuid4().hex}{ext}"  # random name; the user's filename is never used
-    ImageOps.exif_transpose(img).save(UPLOAD_DIR / filename, quality=90)
+    photo = ImageOps.exif_transpose(img)
+    if supabase:
+        buf = io.BytesIO()
+        photo.save(buf, format=FMT[ext], quality=90)
+        supabase.storage.from_("deal-photos").upload(
+            filename, buf.getvalue(), {"content-type": MIME[ext]}
+        )
+        stored_url = supabase.storage.from_("deal-photos").get_public_url(filename)
+    else:
+        photo.save(UPLOAD_DIR / filename, quality=90)
+        stored_url = f"/uploads/{filename}"
 
     deal = Deal(
         title=title.strip(),
-        url=f"/uploads/{filename}",
+        url=stored_url,
         expires_on=expires_on,
         source="photo",
         submitted_by=user.id,

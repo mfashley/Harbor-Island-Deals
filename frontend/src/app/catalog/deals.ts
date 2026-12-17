@@ -66,6 +66,8 @@ export function formatPhotoDate(iso?: string | null) {
     : d.toLocaleString("en-US", { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
+const absolute = (u: string) => (/^https?:\/\//i.test(u) ? u : `${API_URL}${u}`);
+
 export function fromApiDeal(d: ApiDeal): Deal {
   const isPhoto = d.source === "photo";
   let retailer = "Community submission";
@@ -94,8 +96,8 @@ export function fromApiDeal(d: ApiDeal): Deal {
     productType: d.source === "auto" ? "Part" : "Submitted link",
     retailer: d.retailer ?? retailer,
     offer: d.offer ?? "Shared by a member",
-    url: isPhoto ? `${API_URL}${d.url}` : d.url,
-    imageUrl: isPhoto && d.image_url ? `${API_URL}${d.image_url}` : undefined,
+    url: isPhoto ? absolute(d.url) : d.url,
+    imageUrl: isPhoto && d.image_url ? absolute(d.image_url) : undefined,
     expiresOn: d.expires_on,
     expired: d.expired,
     community: d.source !== "auto",
